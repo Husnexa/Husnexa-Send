@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --locked -p husnexa_engine
+      - run: cargo clippy --locked -p husnexa_engine --all-targets -- -D warnings
+
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: husnexa
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get Flutter
+        working-directory: .
+        run: |
+          version=$(python -c "import json; print(json.load(open('.fvmrc'))['flutter'])")
+          git clone -q --depth 1 -b "$version" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          cygpath -w "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: dart format --line-length 120 --output none --set-exit-if-changed lib test
+      - run: flutter test --no-pub

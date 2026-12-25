@@ -1,0 +1,21 @@
+.idea/
+.DS_Store
+.dart_tool/
+.fvm/
+
+# Rust
+/target/
+
+# Signing key, never commit
+/husnexa-send-key/
+key.properties
+*.jks
+
+# Finished installers and APKs
+/dist/
+
+# Early drawings of the look
+/design/
+
+# Notes of design reviews
+.unslop-anything/

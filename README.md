@@ -2,6 +2,8 @@
 
 # Husnexa Send
 
+[![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+
 Send files, folders, photos, text and apps between a Windows PC and an Android phone. Free, no account, no ads.
 
 **Crafted by M. Husnan** · [اردو میں طریقہ](GUIDE-URDU.md)
@@ -91,9 +93,46 @@ The same guide, with the moving pictures, is in the app: *Settings → How to us
 - In the settings of the other device, **Others can see this device** must be switched on.
 - If that does not help, tap **+** and type the address of the other device.
 
+## For developers
+
+The app is written in Flutter, its engine in Rust. Both talk to each other through a small C interface.
+
+| Folder | What is inside |
+| --- | --- |
+| `engine` | Finding devices, sending, receiving, codes, the browser page and checking updates (Rust) |
+| `husnexa` | The app for Windows and Android (Flutter) |
+| `installer` | The Windows setup (Inno Setup) |
+| `tools` | Building, icons, licence texts |
+
+You need Flutter 3.41.9, Rust (the version in `rust-toolchain.toml` comes by itself) and Python 3.11. For Windows also the
+Visual Studio 2022 C++ build tools and Inno Setup 6, for Android JDK 17 and the Android SDK with its NDK.
+
+    cd husnexa
+    flutter pub get
+    cd ..
+    py -3.11 tools/build.py windows installer
+    py -3.11 tools/build.py android
+
+The tests:
+
+    cargo test --release -p husnexa_engine
+    cd husnexa
+    flutter test
+
+The app only installs updates that carry the maker's signature. That key is not in this repository, so a build of your own
+cannot replace the released app. If you publish your own version, give it another name, another app id, your own key in
+`engine/src/release.rs` and your own address in `husnexa/lib/update.dart`.
+
+Ideas, fixes and better translations are welcome: see [CONTRIBUTING](CONTRIBUTING.md). Found a security problem? See
+[SECURITY](SECURITY.md).
+
 ## Support
 
 support@husnexa.pk, or write under [Issues](../../issues).
 
-This page holds the app and its guide. The source code is not published.
-© 2026 M. Husnan. See [LICENSE](LICENSE).
+## License
+
+The code is under the [MIT License](LICENSE), © 2026 M. Husnan.
+
+The names *Husnexa* and *Husnexa Send* and the HX logo are not part of it: see [TRADEMARKS](TRADEMARKS.md). The libraries
+the app uses keep their own licences: see [THIRD-PARTY](THIRD-PARTY.md).

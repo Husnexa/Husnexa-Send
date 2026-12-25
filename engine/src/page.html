@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Husnexa Send</title>
+<style>
+  :root { --ink: #1c2b27; --soft: #5b6b66; --page: #f5faf7; --mint: #c9f0df; --sky: #cde8fb; --green: #17785a; color-scheme: light dark }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8f1ed; --soft: #a4b5af; --page: #141d1a; --mint: #1f4538; --sky: #1f3a4d; --green: #7fdcb9 } }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.5 system-ui, sans-serif }
+  main { max-width: 560px; margin: auto; padding: 28px 18px 60px }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 }
+  h2 { font-size: 17px; margin: 32px 0 10px }
+  p { color: var(--soft); margin: 4px 0 0 }
+  .file { display: flex; gap: 14px; justify-content: space-between; align-items: center; background: var(--mint); color: var(--ink);
+    border-radius: 18px; padding: 15px 18px; margin-bottom: 8px; text-decoration: none }
+  .file b { font-weight: 600; overflow-wrap: anywhere } .file span { color: var(--soft); white-space: nowrap; direction: ltr }
+  label { display: block; background: var(--sky); border-radius: 18px; padding: 26px 18px; text-align: center; font-weight: 600; cursor: pointer }
+  label:focus-within { outline: 3px solid var(--green) }
+  input { position: absolute; opacity: 0; width: 1px; height: 1px }
+  progress { width: 100%; accent-color: var(--green) }
+  .row { margin-top: 12px; overflow-wrap: anywhere }
+</style>
+<main>
+  <h1>{{name}}</h1>
+  <p>Husnexa Send</p>
+  <section {{give}}><h2 id="for-you">Files for you</h2>{{files}}</section>
+  <section>
+    <h2 id="send-to">Send files to {{name}}</h2>
+    <label><span id="choose">Choose files</span><input id="pick" type="file" multiple></label>
+    <div id="list" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+  // In the language of the browser. English is in the page itself.
+  const words = {
+    ar: ["ملفات لك", "إرسال ملفات إلى {}", "اختيار ملفات", "لم يُرسل", "بانتظار الموافقة…", "الجهاز الآخر رفض الطلب"],
+    bn: ["আপনার জন্য ফাইল", "{}-কে ফাইল পাঠান", "ফাইল বাছুন", "পাঠানো যায়নি", "অনুমতির অপেক্ষায়…", "অন্য ডিভাইস না বলেছে"],
+    de: ["Dateien für dich", "Dateien an {} senden", "Dateien auswählen", "nicht gesendet", "Warten auf Zustimmung…", "Das andere Gerät hat abgelehnt"],
+    es: ["Archivos para ti", "Enviar archivos a {}", "Elegir archivos", "no enviado", "Esperando la confirmación…", "El otro dispositivo dijo que no"],
+    fa: ["فایل‌هایی برای شما", "فرستادن فایل به {}", "انتخاب فایل", "فرستاده نشد", "در انتظار اجازه…", "دستگاه دیگر نپذیرفت"],
+    fr: ["Fichiers pour vous", "Envoyer des fichiers à {}", "Choisir des fichiers", "non envoyé", "En attente d’une réponse…", "L’autre appareil a refusé"],
+    hi: ["आपके लिए फ़ाइलें", "{} को फ़ाइलें भेजें", "फ़ाइलें चुनें", "नहीं भेजी गई", "अनुमति का इंतज़ार…", "दूसरे डिवाइस ने मना किया"],
+    id: ["File untuk Anda", "Kirim file ke {}", "Pilih file", "tidak terkirim", "Menunggu persetujuan…", "Perangkat lain menolak"],
+    it: ["File per te", "Invia file a {}", "Scegli file", "non inviato", "In attesa di conferma…", "L’altro dispositivo ha rifiutato"],
+    ja: ["あなた宛てのファイル", "{} にファイルを送る", "ファイルを選ぶ", "送信できませんでした", "相手の許可を待っています…", "相手が受け取りを断りました"],
+    ko: ["나에게 온 파일", "{}에 파일 보내기", "파일 선택", "보내지 못함", "상대방의 수락을 기다리는 중…", "상대방이 거절했습니다"],
+    pl: ["Pliki dla ciebie", "Wyślij pliki do: {}", "Wybierz pliki", "nie wysłano", "Oczekiwanie na zgodę…", "Drugie urządzenie odmówiło"],
+    pt: ["Arquivos para você", "Enviar arquivos para {}", "Escolher arquivos", "não enviado", "Aguardando a permissão…", "O outro dispositivo recusou"],
+    ru: ["Файлы для вас", "Отправить файлы на устройство {}", "Выбрать файлы", "не отправлено", "Ожидание подтверждения…", "Другое устройство отклонило запрос"],
+    tr: ["Sizin için dosyalar", "{} cihazına dosya gönder", "Dosya seç", "gönderilemedi", "Onay bekleniyor…", "Diğer cihaz reddetti"],
+    ur: ["آپ کے لیے فائلیں", "{} کو فائلیں بھیجیں", "فائلیں چنیں", "نہیں پہنچی", "اجازت کا انتظار…", "دوسری ڈیوائس نے انکار کیا"],
+    vi: ["Tệp dành cho bạn", "Gửi tệp đến {}", "Chọn tệp", "chưa gửi được", "Đang chờ đồng ý…", "Thiết bị kia đã từ chối"],
+    zh: ["给你的文件", "发送文件给 {}", "选择文件", "未发送", "等待对方同意…", "对方设备已拒绝"],
+  };
+  let notSent = 'not sent', waiting = 'Waiting for a yes…', declined = 'The other device said no';
+  const language = navigator.languages.map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'en' || l in words);
+  if (language in words) {
+    const [forYou, sendTo, choose, failed, asking, no] = words[language];
+    document.documentElement.lang = language;
+    document.documentElement.dir = ['ar', 'fa', 'ur'].includes(language) ? 'rtl' : 'ltr';
+    document.getElementById('for-you').textContent = forYou;
+    document.getElementById('send-to').textContent = sendTo.replace('{}', () => document.querySelector('h1').textContent);
+    document.getElementById('choose').textContent = choose;
+    [notSent, waiting, declined] = [failed, asking, no];
+  }
+  const list = document.getElementById('list');
+  const line = text => { const row = document.createElement('div'); row.className = 'row'; row.append(text); list.append(row); return row };
+  const send = (file, token, index) => new Promise(done => {
+    const row = line(file.name), bar = document.createElement('progress');
+    bar.max = 1; bar.value = 0; row.append(bar);
+    const request = new XMLHttpRequest();
+    request.upload.onprogress = e => { if (e.total) bar.value = e.loaded / e.total };
+    request.onloadend = () => {
+      const ok = request.status === 200;
+      row.textContent = (ok ? '✓ ' : '✕ ') + file.name + (ok ? '' : ' · ' + notSent);
+      done();
+    };
+    request.open('POST', '{{word}}/send?token=' + token + '&index=' + index);
+    request.send(file);
+  });
+  const pick = document.getElementById('pick');
+  pick.onchange = async () => {
+    const files = [...pick.files];
+    pick.value = '';
+    if (!files.length) return;
+    pick.disabled = true;
+    // The other user is asked first.
+    const row = line(waiting);
+    const offer = files.map(f => ({ name: f.name, size: f.size, modified: Math.max(0, Math.floor(f.lastModified / 1000)) }));
+    try {
+      const answer = await fetch('{{word}}/ask', { method: 'POST', body: JSON.stringify(offer) });
+      if (answer.ok) {
+        const token = await answer.text();
+        row.remove();
+        for (const [index, file] of files.entries()) await send(file, token, index);
+      } else {
+        row.textContent = '✕ ' + (answer.status === 403 ? declined : notSent);
+      }
+    } catch {
+      row.textContent = '✕ ' + notSent;
+    }
+    pick.disabled = false;
+  };
+</script>
+</html>

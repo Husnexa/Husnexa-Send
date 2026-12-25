@@ -130,6 +130,8 @@ Ideas, fixes and better translations are welcome: see [CONTRIBUTING](CONTRIBUTIN
 
 support@husnexa.pk, or write under [Issues](../../issues).
 
+Website: **[husnexa.pk](https://husnexa.pk/)**
+
 ## License
 
 The code is under the [MIT License](LICENSE), © 2026 M. Husnan.

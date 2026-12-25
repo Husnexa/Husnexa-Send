@@ -130,7 +130,7 @@ Ideas, fixes and better translations are welcome: see [CONTRIBUTING](CONTRIBUTIN
 
 support@husnexa.pk, or write under [Issues](../../issues).
 
-Website: **[husnexa.pk](https://husnexa.pk/)**
+Website: **[husnexa.pk/apps/send](https://husnexa.pk/apps/send/)**
 
 ## License
 

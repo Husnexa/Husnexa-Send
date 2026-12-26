@@ -56,7 +56,9 @@ The same guide, with the moving pictures, is in the app: *Settings → How to us
 ## What it can do
 
 - The same app on the PC and on the phone.
-- It always asks before anything is received, also from devices you marked with a star.
+- It asks before it receives files. You can allow single devices to send without asking, and switch that off again:
+  *Settings → Receive without asking*.
+- Give a friend's device your own name for it with the pencil next to it. Only you see that name.
 - A broken transfer goes on by itself where it stopped.
 - Drop files on the window, use *Send to* on Windows or *Share* on Android.
 - Send an installed app from your phone to another phone.

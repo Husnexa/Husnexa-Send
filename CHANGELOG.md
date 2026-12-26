@@ -1,7 +1,10 @@
 # Changes
 
-## Next
+## 1.0.4 (2026-12-26)
 
+- You can allow single devices to send files without asking, and switch that off again in the settings.
+  All others are still asked about each time.
+- You can give another device a name of your own choice. Only you see it.
 - The source code is public under the MIT License.
 
 ## 1.0.2 (2026-12-26)

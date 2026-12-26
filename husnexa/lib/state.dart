@@ -11,6 +11,9 @@ import 'store.dart';
 import 'update.dart';
 import 'words.dart';
 
+/// What the owner of this device calls the others, by their proven id. Nobody else sees it.
+Map<String, String> _nicknames = {};
+
 class Device {
   final String id, model, kind, address;
 
@@ -26,8 +29,15 @@ class Device {
       address = j['address'] as String? ?? '',
       mark = Mark.find(j['mark'] as String?);
 
+  Map<String, dynamic> toJson() => {'id': id, 'name': _name, 'model': model, 'kind': kind, 'mark': ?mark?.name};
+
+  String get name => _nicknames[id] ?? ownName;
+
+  /// What stands below the name. A nickname never hides what the device calls itself.
+  String get about => [if (name != ownName) ownName, if (model.isNotEmpty) model].join(' · ');
+
   /// The engine calls a sender without the app "Browser".
-  String get name => mark == null && _name == 'Browser' ? say('browser') : Mark.shown(_name, mark);
+  String get ownName => mark == null && _name == 'Browser' ? say('browser') : Mark.shown(_name, mark);
   bool get isPhone => kind == 'phone';
 }
 
@@ -42,6 +52,9 @@ class FileInfo {
 class Job {
   final int id;
   final bool sending, far;
+
+  /// Nobody was asked, the owner allows this sender.
+  bool allowed = false;
   String phase = 'connecting';
   Device? peer;
   int count = 0, total = 0, done = 0, speed = 0, deliveries = 0;
@@ -136,6 +149,7 @@ class AppState extends ChangeNotifier {
 
   AppState({required this.engine, required this.native, required this.store, required this.places}) {
     currentLang = lang;
+    _nicknames = {...?store.get<Map>('nicknames')?.cast<String, String>()};
     if (store.get<String>('mark') == null) store.set('mark', Mark.random().name);
   }
 
@@ -216,7 +230,7 @@ class AppState extends ChangeNotifier {
   /// After that the name stays, so that nobody has to look for a device again.
   void _settleName() {
     if (devices.isEmpty || store.get<bool>('named') == true) return;
-    final taken = {for (final d in devices) d.name};
+    final taken = {for (final d in devices) d.ownName};
     final free = Mark.values.where((m) => !taken.contains(m.title)).toList()..shuffle();
     if (taken.contains(name) && free.isNotEmpty) {
       rename('', free.first);
@@ -281,6 +295,39 @@ class AppState extends ChangeNotifier {
     if (!stars.remove(id)) stars.add(id);
     _set('stars', stars.toList());
     _sortDevices();
+  }
+
+  /// Calls another device by a name of the owner's choice. An empty one brings back its own.
+  void nickname(Device device, String name) {
+    if (device.id.isEmpty) return;
+    final clean = name.trim();
+    if (clean.isEmpty || clean == device.ownName) {
+      _nicknames.remove(device.id);
+    } else {
+      _nicknames[device.id] = clean;
+    }
+    store.set('nicknames', _nicknames);
+    _sortDevices();
+  }
+
+  // Devices that may send without a yes. The owner of this device allows each of them.
+
+  List<Device> get allowed => [
+    for (final d in store.get<List>('allowed') ?? const []) Device.fromJson(d as Map<String, dynamic>),
+  ];
+
+  /// The engine has proven who the sender is. A browser and a sender with a code have no proven id: they always ask.
+  bool isAllowed(String id) => id.isNotEmpty && allowed.any((d) => d.id == id);
+
+  void allow(Device device, bool yes) {
+    if (device.id.isEmpty) return;
+    // Later nobody may be there to answer Android.
+    if (yes && Platform.isAndroid) unawaited(native.askPermissions());
+    _set('allowed', [
+      for (final d in allowed)
+        if (d.id != device.id) d.toJson(),
+      if (yes) device.toJson(),
+    ]);
   }
 
   void _sortDevices() {
@@ -453,7 +500,14 @@ class AppState extends ChangeNotifier {
     final job = known ?? (_jobs[id] = Job(id, sending: event['sending'] as bool, far: event['far'] as bool));
     final (before, delivered) = (job.phase, job.deliveries);
     job.update(event);
-    if (job.phase == 'decide' && before != 'decide') {
+    // A text is only shown, there is nothing to allow. A question that is already open stays open.
+    if (job.phase == 'decide' && before != 'decide' && !job.allowed) {
+      job.allowed = !job.far && job.count > 0 && isAllowed(job.peer?.id ?? '');
+      if (job.allowed) engine.run('answer', {'job': id, 'folders': _folders});
+    }
+    if (job.phase == 'decide' && job.allowed) {
+      job.phase = 'connecting';
+    } else if (job.phase == 'decide' && before != 'decide') {
       final key = job.count == 0 ? 'wants_text' : 'wants_files';
       final text = job.count == 0 ? startOf(job.text ?? '', 200) : _summary(job);
       unawaited(native.attention(say(key, [job.peer?.name ?? '']), text));
@@ -461,6 +515,10 @@ class AppState extends ChangeNotifier {
     if (job.sending && job.deliveries > delivered) _rememberSent(job);
     if (job.isOver && before != job.phase) {
       if (!job.sending && job.phase == 'done') _rememberReceived(job);
+      // What came without a question must not come unseen.
+      if (job.allowed && job.phase == 'done') {
+        unawaited(native.attention(say('from', [job.peer!.name]), '${say('done_got')} · ${_summary(job)}'));
+      }
       if (job.held.isNotEmpty) {
         unawaited(native.release(job.held));
         job.held = const [];

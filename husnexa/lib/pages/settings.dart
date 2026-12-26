@@ -6,6 +6,7 @@ import '../state.dart';
 import '../update.dart';
 import '../words.dart';
 import 'guide.dart';
+import 'question.dart';
 import 'shell.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -46,6 +47,8 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _chooseLanguage(context),
           ),
         ]),
+        Heading(say('allowed')),
+        const _Allowed(),
         Heading(say('saving')),
         _Group([
           ListTile(
@@ -114,6 +117,34 @@ class SettingsPage extends StatelessWidget {
         const Credit(),
       ],
     );
+  }
+}
+
+/// Who may send without a yes. All others have to be accepted each time.
+class _Allowed extends StatelessWidget {
+  const _Allowed();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final allowed = state.allowed;
+    final all = [
+      ...state.devices,
+      for (final device in allowed)
+        if (!state.devices.any((d) => d.id == device.id)) device,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return _Group([
+      ListTile(leading: const Icon(Icons.front_hand_outlined), title: Text(say('allowed_note'))),
+      for (final device in all)
+        SwitchListTile(
+          key: ValueKey(device.id),
+          secondary: DevicePicture(device, size: 40),
+          title: Text(device.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: device.about.isEmpty ? null : Text(device.about, maxLines: 2, overflow: TextOverflow.ellipsis),
+          value: allowed.any((d) => d.id == device.id),
+          onChanged: (value) => state.allow(device, value),
+        ),
+    ]);
   }
 }
 

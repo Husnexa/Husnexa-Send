@@ -338,6 +338,8 @@ class _DeviceTile extends StatelessWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(28),
                 onTap: () => _send(context, state),
+                onLongPress: () => showNickname(context, device),
+                onSecondaryTap: () => showNickname(context, device),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
                   child: Column(
@@ -362,7 +364,7 @@ class _DeviceTile extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              device.model,
+                              device.about,
                               maxLines: 2,
                               textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,
@@ -375,6 +377,18 @@ class _DeviceTile extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            child: IconButton(
+              tooltip: say('nickname', [device.ownName]),
+              style: IconButton.styleFrom(backgroundColor: colors.surface, fixedSize: const Size.square(36)),
+              padding: EdgeInsets.zero,
+              iconSize: 19,
+              icon: Icon(Icons.edit_outlined, color: colors.onSurfaceVariant),
+              onPressed: () => showNickname(context, device),
             ),
           ),
           PositionedDirectional(

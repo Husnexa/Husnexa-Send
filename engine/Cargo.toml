@@ -1,6 +1,6 @@
 [package]
 name = "husnexa_engine"
-version = "1.0.2"
+version = "1.0.4"
 edition = "2021"
 description = "The engine of Husnexa Send: finds devices nearby and sends files on Wi-Fi or over the internet"
 license = "MIT"

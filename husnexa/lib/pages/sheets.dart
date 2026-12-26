@@ -16,6 +16,7 @@ class _Ask extends StatefulWidget {
   final String title, action, initial;
   final String? note;
   final bool long, code;
+  final int? limit;
   final String? Function(String)? check;
 
   const _Ask({
@@ -25,6 +26,7 @@ class _Ask extends StatefulWidget {
     this.note,
     this.long = false,
     this.code = false,
+    this.limit,
     this.check,
   });
 
@@ -61,6 +63,7 @@ class _AskState extends State<_Ask> {
           TextField(
             controller: _text,
             autofocus: true,
+            maxLength: widget.limit,
             minLines: widget.long ? 4 : 1,
             maxLines: widget.long ? 10 : (widget.code ? 3 : 1),
             textDirection: widget.code ? TextDirection.ltr : null,
@@ -72,6 +75,7 @@ class _AskState extends State<_Ask> {
             },
             decoration: InputDecoration(
               errorText: _error,
+              counterText: '',
               errorMaxLines: 3,
               suffixIcon: widget.code
                   ? IconButton(
@@ -103,6 +107,22 @@ Future<String?> askText(BuildContext context, String initial) => showDialog(
   context: context,
   builder: (_) => _Ask(title: say('your_text'), action: say('ok'), initial: initial, long: true),
 );
+
+/// Lets the user call another device by a name of their own.
+Future<void> showNickname(BuildContext context, Device device) async {
+  final state = AppScope.of(context);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _Ask(
+      title: say('nickname', [device.ownName]),
+      note: say('nickname_note'),
+      action: say('ok'),
+      initial: device.name,
+      limit: 30,
+    ),
+  );
+  if (name != null) state.nickname(device, name);
+}
 
 Future<void> showAddress(BuildContext context) async {
   final state = AppScope.of(context);

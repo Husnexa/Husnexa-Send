@@ -37,7 +37,7 @@ class QuestionLayer extends StatelessWidget {
   }
 }
 
-/// Nothing is received without this question, also not from devices with a star.
+/// Nothing is received without this question, except from devices the owner has allowed. A star does not allow it.
 class Question extends StatefulWidget {
   final Job job;
 
@@ -50,6 +50,7 @@ class Question extends StatefulWidget {
 class _QuestionState extends State<Question> {
   /// The question comes by itself. A click or a key that was meant for something else must not be the answer.
   bool _sudden = true;
+  bool _always = false;
   late final Timer _calm = Timer(const Duration(milliseconds: 700), () => setState(() => _sudden = false));
 
   @override
@@ -101,9 +102,9 @@ class _QuestionState extends State<Question> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 24, height: 1.3, fontWeight: FontWeight.w700),
                             ),
-                            if (peer.model.isNotEmpty) ...[
+                            if (peer.about.isNotEmpty) ...[
                               const SizedBox(height: 4),
-                              Text(peer.model, maxLines: 2, overflow: TextOverflow.ellipsis, style: quiet),
+                              Text(peer.about, maxLines: 2, overflow: TextOverflow.ellipsis, style: quiet),
                             ],
                             if (state.hasStar(peer.id)) ...[
                               const SizedBox(height: 10),
@@ -162,6 +163,17 @@ class _QuestionState extends State<Question> {
                         ),
                       ),
                     ),
+                    if (peer.id.isNotEmpty && !job.far && !onlyText)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: CheckboxListTile(
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(say('allow', [peer.name]), maxLines: 3, overflow: TextOverflow.ellipsis),
+                          value: _always,
+                          onChanged: (value) => setState(() => _always = value!),
+                        ),
+                      ),
                     const SizedBox(height: 18),
                     AbsorbPointer(
                       absorbing: _sudden,
@@ -180,6 +192,7 @@ class _QuestionState extends State<Question> {
                               child: FilledButton(
                                 onPressed: () {
                                   if (onlyText) Clipboard.setData(ClipboardData(text: job.text ?? ''));
+                                  if (_always) state.allow(peer, true);
                                   state.answer(job, true);
                                 },
                                 child: Text(say(onlyText ? 'copy' : 'accept')),

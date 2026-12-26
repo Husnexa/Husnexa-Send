@@ -179,6 +179,143 @@ void main() {
     ]);
   });
 
+  testWidgets('another device can have a name of my own choice', (tester) async {
+    devices();
+    await show(tester);
+    Future<void> name(String text) async {
+      await tester.tap(find.byTooltip('Your name for Gazelle'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(find.byType(TextField).last, text);
+      await tester.tap(find.text('OK'));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    engine.commands.clear();
+    await name(' Ali ka phone ');
+    expect(find.text('Ali ka phone'), findsOneWidget);
+    expect(find.text('Gazelle · Samsung A54'), findsOneWidget);
+    expect(engine.commands, isEmpty, reason: 'nobody else hears of it');
+
+    // The question and the list of files use it too, and it is still there after a restart.
+    state.onEngine(job(7, 'decide'));
+    await tester.pump();
+    expect(find.text('Ali ka phone wants to send you files'), findsOneWidget);
+    expect(find.text('Gazelle · Samsung A54'), findsWidgets);
+    state.onEngine(
+      job(
+        7,
+        'done',
+        more: {
+          'saved': [r'C:\D\photo.jpg', r'C:\D\Trip\a.txt'],
+        },
+      ),
+    );
+    expect(state.store.past.first.peer, 'Ali ka phone');
+    expect(Store.open(folder.path).get<Map>('nicknames'), {'p1': 'Ali ka phone'});
+
+    // Without a proven id nobody gets the name of a friend.
+    state.onEngine(
+      job(
+        8,
+        'decide',
+        more: {
+          'far': true,
+          'peer': {'id': '', 'name': 'Markhor', 'mark': 'markhor'},
+        },
+      ),
+    );
+    expect(state.question!.peer!.name, 'Gazelle');
+    state.onEngine(job(8, 'cancelled'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // A long press or a right click opens the same window. Empty brings back the device's own name.
+    await tester.longPress(find.text('Gazelle · Samsung A54'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.enterText(find.byType(TextField).last, '');
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Gazelle'), findsOneWidget);
+    expect(find.text('Samsung A54'), findsOneWidget);
+  });
+
+  testWidgets('a device may send without a yes only while the owner allows it', (tester) async {
+    devices();
+    await show(tester);
+    state.onEngine(job(7, 'decide'));
+    await calm(tester);
+    // Ticked and then declined: nothing is allowed.
+    await tester.tap(find.text('Always accept files from Gazelle'));
+    await tester.pump();
+    await tester.tap(find.text('Decline'));
+    expect(state.isAllowed('p1'), isFalse);
+    state.onEngine(job(7, 'declined'));
+
+    state.onEngine(job(8, 'decide'));
+    await calm(tester);
+    await tester.tap(find.text('Always accept files from Gazelle'));
+    await tester.pump();
+    await tester.tap(find.text('Accept'));
+    await tester.pump();
+    expect(state.isAllowed('p1'), isTrue);
+    state.onEngine(job(8, 'done'));
+    // It is still so after a restart.
+    expect(Store.open(folder.path).get<List>('allowed'), hasLength(1));
+
+    engine.commands.clear();
+    native.clear();
+    state.onEngine(job(9, 'decide'));
+    state.onEngine(job(9, 'decide'));
+    await tester.pump();
+    expect(state.question, isNull);
+    expect(engine.names, ['answer']);
+    expect((engine.commands.single.$2['folders']! as Map)['main'], r'C:\D\Husnexa Send');
+    expect(native, isEmpty);
+    state.onEngine(job(9, 'done'));
+    expect(native, contains('attention'), reason: 'what came without a question must not come unseen');
+
+    // Others, browsers, senders with a code and texts still ask.
+    for (final (id, more) in [
+      (
+        10,
+        {
+          'peer': {'id': 'p2', 'name': 'x', 'model': '', 'kind': 'pc', 'mark': ''},
+        },
+      ),
+      (
+        11,
+        {
+          'peer': {'id': '', 'name': 'Browser', 'model': '', 'kind': 'pc', 'mark': ''},
+        },
+      ),
+      (12, {'far': true}),
+      (13, {'count': 0, 'files': <Object>[], 'text': 'Hello'}),
+    ]) {
+      engine.commands.clear();
+      state.onEngine(job(id, 'decide', more: more));
+      expect(state.question?.id, id);
+      expect(engine.names, isNot(contains('answer')));
+      state.onEngine(job(id, 'cancelled', more: more));
+    }
+
+    // Switched off in the settings, it has to ask again.
+    state.go(2);
+    await tester.pump(const Duration(milliseconds: 400));
+    final row = find.widgetWithText(SwitchListTile, 'Gazelle');
+    await tester.ensureVisible(row);
+    await tester.pump();
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    await tester.tap(row);
+    await tester.pump();
+    expect(state.isAllowed('p1'), isFalse);
+    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    state.onEngine(job(14, 'decide'));
+    expect(state.question?.id, 14);
+    // Allowing the sender does not answer a question that is already open.
+    state.allow(state.devices.single, true);
+    state.onEngine(job(14, 'decide'));
+    expect(state.question?.id, 14);
+  });
+
   for (final size in const [Size(400, 820), Size(920, 700)]) {
     testWidgets('no device can hide the answer: ${size.width}', (tester) async {
       await show(tester, size);
@@ -524,6 +661,21 @@ void main() {
     expect(find.text('Version 9.9.9 is available'), findsOneWidget);
   });
 
+  testWidgets('the question and the settings fit with large letters', (tester) async {
+    devices();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await show(tester, const Size(360, 700));
+    state.go(2);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.scrollUntilVisible(find.byType(SwitchListTile).first, 200, scrollable: find.byType(Scrollable).last);
+    expect(tester.takeException(), isNull);
+    state.onEngine(job(7, 'decide'));
+    await calm(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Accept').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('large letters fit too', (tester) async {
     devices();
     state.update = newer;
@@ -613,6 +765,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
+      devices();
+      state.nickname(state.devices.single, 'W' * 30);
+      await tester.pump();
+      await look(find.byTooltip(say('nickname', [state.devices.single.ownName])));
+      state.nickname(state.devices.single, '');
+      await tester.pump();
       await look(find.text(say('far_get')));
       await look(find.text(say('web')));
       await tester.tap(find.text(say('settings')).hitTestable().last);

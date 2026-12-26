@@ -1,7 +1,7 @@
 name: husnexa_send
 description: Send files to devices nearby and far away.
 publish_to: none
-version: 1.0.2+3
+version: 1.0.4+5
 
 environment:
   sdk: ^3.10.0

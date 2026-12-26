@@ -1,6 +1,6 @@
 ; Husnexa Send installer (Inno Setup 6). Build it with:  py -3.11 tools/build.py windows installer
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.4"
 #endif
 #ifndef VcRuntime
   #error Give the folder of the Microsoft VC++ runtime files with /DVcRuntime=...

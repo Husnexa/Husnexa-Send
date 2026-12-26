@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import 'engine.dart';
 
-const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.2');
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.4');
 const _newest = String.fromEnvironment(
   'UPDATE_URL',
   defaultValue: 'https://api.github.com/repos/Husnexa/Husnexa-Send/releases/latest',

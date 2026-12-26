@@ -2,7 +2,7 @@
 
 # Husnexa Send
 
-[![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+[![Tests](https://github.com/Husnexa/Husnexa-Send/actions/workflows/tests.yml/badge.svg)](https://github.com/Husnexa/Husnexa-Send/actions/workflows/tests.yml)
 
 Send files, folders, photos, text and apps between a Windows PC and an Android phone. Free, no account, no ads.
 
@@ -12,9 +12,9 @@ Send files, folders, photos, text and apps between a Windows PC and an Android p
 
 | Device | File |
 | --- | --- |
-| **Windows 10 and 11** (64 bit) | [**HusnexaSend-Setup.exe**](../../releases/latest/download/HusnexaSend-Setup.exe) |
-| **Android 7 and later** | [**HusnexaSend-arm64-v8a.apk**](../../releases/latest/download/HusnexaSend-arm64-v8a.apk) |
-| Very old Android phones (32 bit) | [HusnexaSend-armeabi-v7a.apk](../../releases/latest/download/HusnexaSend-armeabi-v7a.apk) |
+| **Windows 10 and 11** (64 bit) | [**HusnexaSend-Setup.exe**](https://github.com/Husnexa/Husnexa-Send/releases/latest/download/HusnexaSend-Setup.exe) |
+| **Android 7 and later** | [**HusnexaSend-arm64-v8a.apk**](https://github.com/Husnexa/Husnexa-Send/releases/latest/download/HusnexaSend-arm64-v8a.apk) |
+| Very old Android phones (32 bit) | [HusnexaSend-armeabi-v7a.apk](https://github.com/Husnexa/Husnexa-Send/releases/latest/download/HusnexaSend-armeabi-v7a.apk) |
 
 **On the phone:** point the camera at this code. It always opens the newest version.
 
@@ -86,7 +86,9 @@ The same guide, with the moving pictures, is in the app: *Settings → How to us
 
 - No account and no ads. Your files are not stored on any server.
 - Files between two devices with the app travel encrypted. Far away, they go directly when the networks allow it; otherwise
-  they pass, still encrypted, through a relay that cannot read them.
+  they pass, still encrypted, through a public relay of
+  [n0](https://www.iroh.computer), the makers of iroh. It cannot read them, but like any server it sees the internet
+  addresses of both devices.
 - The browser page for people without the app is not encrypted. Use it only on a Wi-Fi you trust.
 
 ## The other device does not appear?
@@ -130,7 +132,7 @@ Ideas, fixes and better translations are welcome: see [CONTRIBUTING](CONTRIBUTIN
 
 ## Support
 
-support@husnexa.pk, or write under [Issues](../../issues).
+support@husnexa.pk, or write under [Issues](https://github.com/Husnexa/Husnexa-Send/issues).
 
 Website: **[husnexa.pk/apps/send](https://husnexa.pk/apps/send/)**
 
